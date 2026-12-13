@@ -1,5 +1,6 @@
 ---
 title: "Effect of Pesticides on Anuran Abundance in North America"
+github: https://github.com/allison680/anuran-abundance 
 author: "Allison Sughrue"
 format:
   pdf:
@@ -9,9 +10,13 @@ execute:
   echo: false
   message: false
   warning: false
+header-includes:
+  - \usepackage{float}
+  - \floatplacement{table}{H}
 ---
 
 ## Abstract
+Amphibians are one of the most endangered taxa in the animal kingdom, as well as being one of the least studied terrestrial vertebrate groups in the world. Some of the decline that has been seen in amphibians over the past few decades has been attributed to pesticide exposure, which impacts not only the survival of amphibian species, but also has implications for development and reproduction. In this study, I combined North American Amphibian Monitoring Program data and Water Quality Portal data in RStudio to determine the relationship between total pesticide concentration and anuran abundance over time. A linear regression was performed and no significant relationship was found, however the limitations of the study are such that further research is needed to supplement existing literature in determining how pesticides are impacting anuran species in the Eastern and Central US. Such aims must be undertaken with urgency, for compounding effects are proving immensely detrimental to amphibians across the globe. 
 
 
 ## Introduction
@@ -20,7 +25,7 @@ Amphibians are a class of ectothermic vertebrates that spend part of their life 
 
 One of the many compounding factors that has contributed to such an abrupt decrease across amphibian species is their semipermeable skin and eggs which engender greater vulnerability to water quality changes and environmental pathogens. Ubiquitous and devastating chytrid fungi like *Batrachochytrium dendrobatidis* and *Batrachochytrium salamandrivorans* are two such pathogens which cause a skin condition known as chytridiomycosis that obstructs oxygen pathways in the dermis and suffocates the animal (Amphibians n.d.). Also concerning is the accumulation of pesticides in surface waters which is thought to be an underestimated driver of population decline as there is no amphibian-specific risk assessment required for the registration of new pesticides. While the overall amount of pesticides used in agriculture has declined slightly over the past three decades, the composition has changed to favor harsher chemicals with higher substance-specific toxicity (Schulz et al. 2021). Dermal assimilation of these chemicals is thought to be up to two orders of magnitude faster in amphibians than in mammals, making them more susceptible to deformities and mortality (Brühl et al. 2013). Furthermore, pesticide application is associated with damage to aquatic invertebrate populations, limiting food resources for amphibians in affected areas (Schulz et al. 2021).
 
-To assess the affect of pesticide concentration in surface waters on amphibian abundance in North America, I used water quality data from the Water Quality Portal jointly contributed to by the EPA, USDA, and USGS, as well as abundance data from the North American Amphibian Monitoring Program, which was accessed through the BioTIME repository. These data focused on anuran abundance as a proxy for amphibian prevalence as sampling is made simpler by the identification of mating calls, rather than direct capture data. A regression was therefore performed to determine the relationship between pesticide concentration and anuran abundance.
+To assess the effect of pesticide concentration in surface waters on anuran abundance in the Eastern and Central US, I used water quality data from the Water Quality Portal jointly contributed to by the EPA, USDA, and USGS, as well as abundance data from the North American Amphibian Monitoring Program, which was accessed through the BioTIME repository. These data focused on anuran abundance as a proxy for amphibian prevalence as sampling is made simpler by the identification of mating calls, rather than direct capture data. A regression was therefore performed to determine the relationship between pesticide concentration and anuran abundance.
 
 ## Methods
 
@@ -38,6 +43,7 @@ library(tidyverse)
 library(lubridate)
 library(ggplot2)
 library(dplyr)
+library(float)
 #preparing packages
 
 amphibian <- read_csv("raw_data_693.csv")#loading amphibian data
@@ -98,7 +104,8 @@ shannon_amphibian <- left_join(amph_water, shannon_by_year, by='year')
 
 ```{r}
 #| label: fig-relative-abundance
-#| fig-cap: "The relative abundance of amphibian genera in North America."
+#| fig-cap: "Relative abundance of anuran genera in the Eastern and Central US."
+#| fig-height: 5
 
 amph_separated <- clean_amphibian%>%
   separate(col=species, into = c("Genus", "Species"), sep = "\\s+", extra = "drop")%>%
@@ -114,7 +121,7 @@ ggplot(amph_separated, aes(x=year, y=relative_abundance, fill=Genus))+
 
 ```{r}
 #| label: fig-pesticides_and_amphibians_over_time
-#| fig-cap: "Amphibian abundance and total pesticide concentration (ug/L) over time."
+#| fig-cap: "Anuran abundance and total pesticide concentration (ug/L) over time."
 
 final_data <- shannon_amphibian%>%
   mutate(value=as.numeric(value))%>%
@@ -125,45 +132,36 @@ final_data <- shannon_amphibian%>%
 scale_factor <- max(final_data$abundance/max(final_data$pesticide))
 
 ggplot(data=final_data, aes(x=year))+
-  geom_line(aes(y=abundance, color="Amphibian Abundance"))+
+  geom_line(aes(y=abundance, color="Anuran Abundance"))+
   geom_line(aes(y=pesticide *scale_factor, color="Total Pesticides (ug/L)")) +
-  scale_y_continuous(name="Amphibian Abundance", sec.axis=sec_axis(~ . / scale_factor, name="Total Pesticides (ug/L)"))+
-  scale_color_manual(values=c("Amphibian Abundance"="green", "Total Pesticides (ug/L)"="firebrick"))+
+  scale_y_continuous(name="Anuran Abundance", sec.axis=sec_axis(~ . / scale_factor, name="Total Pesticides (ug/L)"))+
+  scale_color_manual(values=c("Anuran Abundance"="green", "Total Pesticides (ug/L)"="firebrick"))+
   labs(x = "Year", color = "Metric")+
   theme_classic()
 
 ```
 
-
 ```{r}
-#| label: tbl-linearmod
-#| tbl-cap: "Linear regression of amphibian abundance and pesticide concentrations (ug/L)."
 
 amph_pest_mod <- lm(formula=abundance~pesticide,data=final_data)
 s <- summary(amph_pest_mod)
-s
 
 poisson_amph_mod <- glm(formula=abundance~pesticide, data=final_data, family='poisson')
-#summary(poisson_amph_mod)
-
-#quasipoisson_amph_mod <- glm(formula=abundance~pesticide, data=final_data, family='quasipoisson')
-#summary(quasipoisson_amph_mod)
-#anova(poisson_amph_mod, quasipoisson_amph_mod, test = "F")
 
 ```
 
 
 ```{r}
 #| label: fig-pesticide_vs_amphibians
-#| fig-cap: "Linear regression of amphibian abundance and pesticide concentrations (ug/L)."
+#| fig-cap: "Linear regression of anuran abundance and pesticide concentrations (ug/L)."
 
 r2 <- round(summary(amph_pest_mod)$r.squared, 3)
 
-ggplot(data=final_data, mapping=aes(x=abundance, y=pesticide))+
+ggplot(data=final_data, mapping=aes(x=pesticide, y=abundance))+
   geom_point()+
   geom_smooth(method='lm')+
-  labs(x='Amphibian Abundance', y='Total Pesticides (ug/L)')+
-  annotate("text", x = 500000, y = 9900000, label = paste("R² =", r2))+
+  labs(x='Total Pesticides (ug/L)', y='Anuran Abundance')+
+  annotate("text", x = 7000000, y = 990000, label = paste("R² =", r2))+
   theme_classic()
 
 ```
@@ -171,7 +169,7 @@ ggplot(data=final_data, mapping=aes(x=abundance, y=pesticide))+
 
 ```{r}
 #| label: fig-residuals
-#| fig-cap: "Residual plots for the linear regression of amphibian abundance and pesticide concentrations (ug/L)."
+#| fig-cap: "Residual plots for the linear regression of anuran abundance and pesticide concentrations (ug/L)."
 
 par(mfrow=c(2,2))
 plot(amph_pest_mod)
@@ -180,12 +178,33 @@ plot(amph_pest_mod)
 
 
 
-It was found that Shannon's diversity in amphibians ranged from 5.9 to 13.1 with an average species richness of `r average_species_richness`. @fig-relative-abundance shows the relative abundance of amphibian genera over time. @fig-pesticides_and_amphibians_over_time shows total pesticide concentrations and amphibian abundance from 1994 to 2015. To determine whether pesticide concentration predicted abundance of amhibians in North America, a simple linear regression was performed (@tbl-linearmod), producing an intercept of `r round(coef(s)[1], 2)`, with a slope of `r round(coef(s)[2], 2)` and an R-squared value of `r round(s$r.squared, 2)` (f(2,22)=`r round(s$fstatistic[1], 2)`, p=`r round(coef(s)[2, 4])`).The AIC value was `r round(AIC(amph_pest_mod))` which indicates that the model was a better fit for the data than that of a Poisson regression with the same variables (AIC=`r round(AIC(poisson_amph_mod))`). The regression can be seen in @fig-pesticide_vs_amphibians, though the relationship is not significant and the model assumptions of linearity and homoscedacity were not met, as shown by @fig-residuals. 
+It was found that Shannon's diversity in amphibans ranged from 5.9 to 13.1 with an average species richness of `r round(average_species_richness)`. @fig-relative-abundance shows the relative abundance of anuran genera over time. @fig-pesticides_and_amphibians_over_time shows total pesticide concentrations and anuran abundance from 1994 to 2015. To determine whether pesticide concentration predicted abundance of amphibians in the Eastern and Central US, a simple linear regression was performed (@tbl-linearmod), producing an intercept of `r round(coef(s)[1], 2)`, an R-squared value of `r round(s$r.squared, 2)`, and a slope of `r round(coef(s)[2], 2)`, meaning that for every one microgram increase in pesticide concentration, there was a decrease of about 0.0067 in anuran abundance (f(2,22)=`r round(s$fstatistic[1], 2)`, p=`r round(coef(s)[2, 4])`).The AIC value was `r round(AIC(amph_pest_mod))` which indicates that the model was a better fit for the data than that of a Poisson regression with the same variables (AIC=`r round(AIC(poisson_amph_mod))`). The regression can be seen in @fig-pesticide_vs_amphibians, though the relationship is not significant and the model assumptions of linearity and homoscedacity were not met, as shown by @fig-residuals. 
 
 
 ## Discussion
+Though there seems to be high decadal variability, anuran abundance has been shown to be declining with considerable speed, especially over the past 20 years (@fig-pesticides_and_amphibians_over_time; Van Rooij et al. 2015). As per @fig-relative-abundance, these effects do not seem to disproportionately impact certain genera of frogs and toads over others as relative abundance remains largely consistent. In regards to the question posed as to whether high pesticide concentrations would show a negative correlation with anuran abundance in the Eastern and Central US, a significant relationship was not found with the use of linear modeling and Water Quality Portal and North American Amphibian Monitoring Program data (@fig-pesticide_vs_amphibians). These results are not consistent with existing literature which expounds the adverse effects of exposure to high pesticide concentrations in amphibians. Toxicological impacts such as death or malformation, disruption of the endocrine system, and impediments to sexual development have all been related with surety to environmental pesticides (Hayes et al. 2006; Schulz et al. 2021). The most likely explanation for this misalignment of results is the scale of comparison used in this study as there exists too much variation across the Eastern and Central US for it to serve as a viable study location. Though both datasets contained geographic coordinates that could be used to perform a more accurate comparison, the limitations of RStudio were such that synthesizing geospatial covariates proved too computationally intensive. Furthermore, previous research recommends observation at the community level for it is only with this specificity that the myriad factors which influence anuran survival, health, and reproduction can be parsed (Relyea et al. 2005). In the future, researchers should therefore endeavor to monitor amphibian communities more closely and to determine the corresponding pesticide concentrations of their specific watersheds. Also beneficial to the fitness of a model for pesticides and amphibians would be the use of raw data points, rather than summary statistics which were applied in this study also for the purpose of not overloading RStudio. 
 
-Were the amphibian abundance data more complete, I would account for geospatial considerations in pesticide application and corresponding anuran vulnerability as the water data used represents an overview of pesticide concentrations across the country, rather than on a state or watershed level. Furthermore, I would endeavor to utilize all raw data points in my models rather than summarizing, though it is more computationally demanding of R, because it would improve accuracy. 
+An additional ecological explanation for the results outlined above is the contingent benefit of some pesticides on amphibian communities. The sensitivity of certain predators and parasites to the pesticides which find their way into waterways can improve recruitment in some amphibians under specific conditions for tadpoles are less likely to be predated upon with declines in susceptible predatory beetle populations (Relyea et al. 2005). What these findings highlight is the necessity of further research into anthropological effects on amphibians. Despite their considerable vulnerability to environmental pollutants and to the damaging effects of climate change on the microhabitats that they are reliant on, amphibians represent the second least studied terrestrial vertebrate group in the world with just 5% of the total number of studies on vertebrates and human impacts, just ahead of reptiles at 2.5% (Pottier et al. 2025; Urbina-Cardona 2008). Working to expand our understanding of and preserve these communities must be one of the priority efforts of the 21st century for the reclamation of herpetological biodiversity will implicitly include the restoration of habitats already under immense threat, and will prop up some of the food webs in which we have seen the greatest decline. Such objectives are already in motion with pesticide mitigation efforts and conservation drives underway, but it is evident from the results of this study that greater coordination and more localized efforts are needed to combat this existential threat (@fig-pesticides_and_amphibians_over_time; Schulz et al. 2021). 
+
+
+## Appendix
+
+```{r}
+#| label: tbl-linearmod
+#| tbl-cap: "Linear regression of anuran abundance and pesticide concentrations (ug/L)."
+
+#amph_pest_mod <- lm(formula=abundance~pesticide,data=final_data)
+#s <- summary(amph_pest_mod)
+print (s)
+
+#poisson_amph_mod <- glm(formula=abundance~pesticide, data=final_data, family='poisson')
+#summary(poisson_amph_mod)
+
+#quasipoisson_amph_mod <- glm(formula=abundance~pesticide, data=final_data, family='quasipoisson')
+#summary(quasipoisson_amph_mod)
+#anova(poisson_amph_mod, quasipoisson_amph_mod, test = "F")
+
+```
 
 
 ## References
@@ -200,11 +219,19 @@ EPA, USDA, USGS. (n.d.). Water Quality Portal: Organics, Pesticide in Aggregate 
 
 Garrett Grolemund, Hadley Wickham (2011). Dates and Times Made Easy with lubridate. Journal of Statistical Software, 40(3), 1-25. https://www.jstatsoft.org/v40/i03/.
 
+Hayes, T. B., Case, P., Chui, S., Chung, D., Haeffele, C., Haston, K., ... & Tsui, M. (2006). Pesticide mixtures, endocrine disruption, and amphibian declines: are we underestimating the impact?. Environmental health perspectives, 114(Suppl 1), 40.
+
 H. Wickham. ggplot2: Elegant Graphics for Data Analysis.Springer-Verlag New York, 2016.
+
+Pottier, P., Kearney, M.R., Wu, N.C. et al. (2025). Vulnerability of amphibians to global warming. Nature 639, 954–961 https://doi.org/10.1038/s41586-025-08665-0
 
 R v. 4.5.3. R Core Team (2026). *R: A Language and Environment for Statistical Computing*. R Foundation for Statistical Computing, Vienna, Austria. <https://www.R-project.org/>.
 
+Relyea, R.A., Schoeppner, N.M. and Hoverman, J.T. (2005), PESTICIDES AND AMPHIBIANS: THE IMPORTANCE OF COMMUNITY CONTEXT. Ecological Applications, 15: 1125-1134. https://doi.org/10.1890/04-0559
+
 Schulz R, Bub S, Petschick LL, Stehle S, Wolfram J. (2021). Applied pesticide toxicity shifts toward plants and invertebrates, even in GM crops. Science;372(6537):81-84. doi: 10.1126/science.abe1148. PMID: 33795455.
+
+Urbina-Cardona JN. (2008). Conservation of Neotropical Herpetofauna: Research Trends and Challenges. Tropical Conservation Science;1(4):359-375. doi:10.1177/194008290800100405
 
 Van Rooij P, Martel A, Haesebrouck F, Pasmans F. (2015). Amphibian chytridiomycosis:a review with focus on fungus-host interactions. Vet Res;46:137. doi: 10.1186/s13567-015-0266-0. PMID: 26607488; PMCID: PMC4660679.
 
